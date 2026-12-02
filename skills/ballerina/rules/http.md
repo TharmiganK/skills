@@ -14,6 +14,8 @@ resource function get users() returns UserList|http:NotFound|http:NotImplemented
 
 Use `http:NotImplemented` as a placeholder return type initially, then implement each resource function.
 
+Declare services `isolated` and guard mutable fields with `lock`. The listener does not call a non-`isolated` resource method concurrently (the compiler emits only a hint), so throughput silently drops under load.
+
 A `post` resource that returns a plain value (`string`, `json`, a record), or answers through `http:Caller` with one, responds `201 Created`; one that returns nothing responds `202 Accepted`. When callers expect `200` (the endpoint replaces an existing one, or creates nothing), return `http:Ok` (set its `mediaType` when the content type matters) or an `http:Response`.
 
 ## XML bodies

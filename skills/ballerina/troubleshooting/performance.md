@@ -120,8 +120,8 @@ Ballerina's `isolated` qualifier is enforced at **compile time**. If `isolated` 
 
 Things to know:
 
-- A non-`isolated` resource function can still be invoked concurrently — the runtime is free to schedule multiple invocations in parallel. The difference is that the compiler does not verify concurrency safety. Races are possible and the developer is responsible for avoiding them.
-- `isolated` enables compiler verification, not runtime parallelism control. Marking something `isolated` simply tells the compiler to check all mutable-state accesses.
+- A non-`isolated` resource method is not called concurrently: the compiler hint *concurrent calls will not be made to this method since the method is not an 'isolated' method* means the listener serializes those calls, so throughput drops under load. Make the service and its methods `isolated` to get concurrent dispatch.
+- `isolated` is what makes concurrent dispatch safe: the compiler checks every mutable-state access, and you guard shared fields with `lock`.
 - Use `isolated` as a diagnostic — add it to a service and inspect the compile errors:
 
 ```ballerina
