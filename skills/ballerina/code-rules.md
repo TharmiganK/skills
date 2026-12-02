@@ -18,12 +18,12 @@ Required rules for their domain, kept out of this file so you load only what app
 | More than one package in the repo, or a service **plus** a `main` | [rules/workspace.md](rules/workspace.md) |
 | The program connects to a broker, database, or other external server | [rules/integration-testing.md](rules/integration-testing.md) |
 | Writing tests — only when the user asked for them | [rules/tests.md](rules/tests.md) |
-| A `Dockerfile`, or packaging for Docker or Kubernetes | the Docker and Kubernetes sections of [troubleshooting/deployment.md](troubleshooting/deployment.md) |
+| Deploying, a `Dockerfile`, or packaging for Docker, Kubernetes or a GraalVM native image | [rules/deployment.md](rules/deployment.md) |
 
 ## Structure
 
 - Define `configurable` variables for all external values (API keys, hosts, ports, credentials).
-  - Allowed types: `string`, `int`, `decimal`, `boolean` only.
+  - Any `anydata` type works, including `float`, arrays, maps and records; group related settings in a record rather than encoding them in a string.
   - Never assign hardcoded default values to configurables.
 - Initialize clients at module level, before any function or service declarations.
 - Declare listeners with the `listener` keyword (`listener foo:Listener lsn = new (config);`), not a `final` variable — `service ... on lsn` attachment requires it; a `final foo:Listener` fails to compile. Declare listeners and attach services statically at module level, never at runtime.
@@ -37,7 +37,7 @@ Required rules for their domain, kept out of this file so you load only what app
 - If a return typedesc is marked `<>` in API docs, define a custom record for the expected data shape.
 - If a parameter type is `record {|anydata...;|}`, define or reuse an explicit named record — do not pass an anonymous literal.
 - If a return type is `record {|anydata...;|}`, decide the shape, declare a named record, and assign to it.
-- Do not invoke a method on a field-access expression, and do not narrow an optional or union-typed field in place — assign the field to a typed variable first, then use that variable. Plain reads (`if order.status == "NEW"`) need no intermediate.
+- Do not narrow an optional or union-typed field in place — narrowing does not apply to field access. Assign the field to a typed variable first, then use that variable. Plain reads (`if order.status == "NEW"`) and method calls on a field (`person.name.toUpperAscii()`) need no intermediate.
 
 ## Identifiers
 
@@ -80,6 +80,19 @@ Required rules for their domain, kept out of this file so you load only what app
 
 - Split code by concern across multiple `.bal` files rather than cramming everything into `main.bal` — files in a package share one module, so splitting is free; use submodules or packages for larger separation.
 - Name new files for their concern (`snake_case.bal`). Naming and granularity are your call, not a fixed scheme.
+
+## Constructs from Other Languages
+
+These compile errors do not name the fix, and the last row compiles but is wrong:
+
+| Instead of | Write |
+| ---------- | ----- |
+| `try { } catch`, `throw` | `check`, `do { } on fail error e { }`, `return error("...")` |
+| `async` / `await` | `future<T> f = start fn();` then `T v = check wait f;` |
+| `for (int i = 0; i < n; i++)` | `foreach int i in 0 ..< n` |
+| `class B extends A`, generics `<T>` | object type inclusion (`*A;`); unions or `typedesc` parameters |
+| `resource function get users/{id}` | `resource function get users/[string id]` |
+| `"Hello ${name}"` — prints `${name}` literally | string template ``string `Hello ${name}` `` |
 
 ## Other Rules
 
